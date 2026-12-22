@@ -25,3 +25,7 @@ Desktop.ini
 __pycache__/
 *.py[cod]
 /linux/dist/
+
+# macOS
+/macos/dist/
+.DS_Store

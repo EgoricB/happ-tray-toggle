@@ -1,6 +1,6 @@
 # Happ Tray Toggle
 
-[Русский](README.ru.md) · [Download HappTray.exe](https://github.com/EgoricB/happ-tray-toggle/releases/latest/download/HappTray.exe) · [Release notes](https://github.com/EgoricB/happ-tray-toggle/releases) · [Linux (beta)](linux/README.md)
+[Русский](README.ru.md) · [Download HappTray.exe](https://github.com/EgoricB/happ-tray-toggle/releases/latest/download/HappTray.exe) · [Release notes](https://github.com/EgoricB/happ-tray-toggle/releases) · [Linux (beta)](linux/README.md) · [macOS (beta)](macos/README.md)
 
 ## Windows
 
