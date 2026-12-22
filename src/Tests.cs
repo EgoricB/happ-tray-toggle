@@ -215,12 +215,33 @@ class Tests
         }
     }
 
+    static void CheckPulse(int size, bool active)
+    {
+        string id = (active ? "on" : "off") + " pulse " + size + "px ";
+        bool center = true, green = true;
+        var coverage = new int[Art.PulseFrames];
+        for (int frame=0; frame<coverage.Length; frame++)
+        using (var icon = Art.MakePulse(size, active, frame))
+        using (var bmp = icon.ToBitmap()) {
+            int alpha = bmp.GetPixel(size/2, size/2).A;
+            center &= active ? alpha>=240 : alpha<=8;
+            for (int y=0; y<size; y++) for (int x=0; x<size; x++) {
+                var c = bmp.GetPixel(x, y);
+                coverage[frame] += c.A;
+                if (c.A>=128 && (c.G<c.R+50 || c.G<c.B+20)) green=false;
+            }
+        }
+        OK(center && green, id + "preserves the green connection indicator throughout");
+        OK(coverage.Distinct().Count()>=3, id + "has multiple visible stages");
+    }
+
     static void CheckTrayClick(bool twice)
     {
         int calls = 0, reads = 0, tick = 0;
         bool quiet = true, noUI = true;
         using (var sample = new Widget(
-            delegate { Interlocked.Increment(ref reads); return Volatile.Read(ref calls)==0 ? Mode.Idle : Mode.Tun; },
+            // In the duplicate-click case the client never confirms a change.
+            delegate { Interlocked.Increment(ref reads); return twice || Volatile.Read(ref calls)==0 ? Mode.Idle : Mode.Tun; },
             delegate { Interlocked.Increment(ref calls); }))
         using (var timer = new System.Windows.Forms.Timer()) {
             var icons = typeof(Widget).GetFields(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)
@@ -234,18 +255,30 @@ class Tests
                 if(e.Button==MouseButtons.Left) count=e.Clicks;
             };
             Action<MouseButtons> click = b => up.Invoke(icons[0],new object[]{new Message(),b});
+            Icon rest = null, pressed = null;
+            bool advanced = false;
             timer.Interval = 120;
             timer.Tick += delegate {
                 tick++;
+                if (tick==1) rest=icons[0].Icon;
                 if (tick==2) click(MouseButtons.Right);
                 if (tick==3) click(MouseButtons.Middle);
+                if (tick==2 || tick==3) OK(icons[0].Icon==rest, "non-left click has no pulse");
                 if (tick==5) {
                     quiet = Volatile.Read(ref calls)==0;
                     click(MouseButtons.Left);
+                    pressed=icons[0].Icon;
+                    OK(pressed!=rest, "pulse starts immediately on an accepted click");
                 }
-                if (twice && tick==6) click(MouseButtons.Left);
-                if (twice && tick==7) sample.TrayMouseClick(null,new MouseEventArgs(MouseButtons.Left,1,0,0,0));
+                if (twice && (tick==6 || tick==7)) {
+                    Icon before=icons[0].Icon;
+                    advanced |= before!=rest && before!=pressed;
+                    if (tick==6) click(MouseButtons.Left);
+                    else sample.TrayMouseClick(null,new MouseEventArgs(MouseButtons.Left,1,0,0,0));
+                    OK(icons[0].Icon==before, "ignored repeat does not restart the pulse");
+                }
                 noUI &= Application.OpenForms.Count==0 && icons[0].ContextMenuStrip==null && icons[0].ContextMenu==null;
+                if (twice && tick==14) OK(advanced && icons[0].Icon==rest, "pulse advances and returns to the unchanged state");
                 if (tick>=14) { timer.Stop(); sample.ExitThread(); }
             };
             timer.Start(); sample.Begin(); Application.Run(sample);
@@ -385,6 +418,8 @@ class Tests
         foreach(int size in new[]{16,20,24,32}) {
             CheckCircle(size,true);
             CheckCircle(size,false);
+            CheckPulse(size,true);
+            CheckPulse(size,false);
         }
         OK(Happ.IsHappTun("happ-tun"),"tun");
         OK(Happ.IsHappTun("Happ TUN 2"),"tun 2");

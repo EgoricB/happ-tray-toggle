@@ -6,7 +6,9 @@ Click the green icon next to the Windows clock to connect or disconnect Happ. Yo
 
 ![A click fills the green tray ring when Happ connects. The next click turns it back into a ring.](docs/demo.gif)
 
-*Illustration using the actual tray icons. Hover over the icon in Windows for the current status.*
+*The button shrinks slightly on click and a green ripple spreads outward. In the Windows tray the ripple stays within the icon.*
+
+The ripple confirms the click. The ring fills when the switch detects a connection. Hover over the icon to check the current status.
 
 ## Getting started
 
@@ -40,6 +42,6 @@ The indicator checks for Happ's Xray process together with an active Happ tunnel
 
 The download is unsigned. To build it yourself, open `Build.cmd` in the `src` folder. This produces `HappTray.exe` in the repository root using the .NET Framework x64 C# compiler. No NuGet packages are needed.
 
-Open `Test.cmd` in the same folder to test startup preferences, mouse clicks, icon changes and window restoration with an isolated mock client. Tests leave your VPN connection unchanged.
+Open `Test.cmd` in the same folder to test startup preferences, mouse clicks, animation, icon changes and window restoration with an isolated mock client. Tests leave your VPN connection unchanged.
 
 [MIT license](LICENSE)

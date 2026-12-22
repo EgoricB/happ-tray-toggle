@@ -8,7 +8,7 @@ using System.Windows.Forms;
 using Timer = System.Windows.Forms.Timer;
 
 [assembly: AssemblyProduct("Happ Tray Toggle")]
-[assembly: AssemblyVersion("1.5.0.0")]
+[assembly: AssemblyVersion("1.6.0.0")]
 [assembly: AssemblyTitle("Happ Tray Toggle")]
 [assembly: AssemblyDescription("Unofficial one-click tray switch for Happ on Windows")]
 
@@ -51,7 +51,12 @@ internal static class Program
 
 internal sealed class Widget : ApplicationContext
 {
+    private const int PollMs = 750;
     private readonly Icon on, off;
+    private readonly Icon[] onPulse = new Icon[Art.PulseFrames];
+    private readonly Icon[] offPulse = new Icon[Art.PulseFrames];
+    private long pulseStart = -1;
+    private bool active;
     private readonly NotifyIcon icon;
     private readonly Timer timer = new Timer();
     private readonly Stopwatch clock = Stopwatch.StartNew();
@@ -68,10 +73,15 @@ internal sealed class Widget : ApplicationContext
         int size = Math.Min(256, Math.Max(16, SystemInformation.SmallIconSize.Width));
         on = Art.Make(size, "on");
         off = Art.Make(size, "off");
+        // Cache both states once. No drawing or icon allocation in the click path.
+        for (int i = 0; i < Art.PulseFrames; i++) {
+            onPulse[i] = Art.MakePulse(size, true, i);
+            offPulse[i] = Art.MakePulse(size, false, i);
+        }
         icon = new NotifyIcon { Icon = off, Text = "Happ" };
         icon.MouseClick += TrayMouseClick;
-        timer.Interval = 750;
-        timer.Tick += delegate { Refresh(); };
+        timer.Interval = PollMs;
+        timer.Tick += delegate { Tick(); };
     }
 
     internal static string Indicator(Mode mode) { return Happ.Active(mode) ? "on" : "off"; }
@@ -95,6 +105,10 @@ internal sealed class Widget : ApplicationContext
         if (e.Button != MouseButtons.Left || now < nextClick) return;
         nextClick = now + Math.Max(700, SystemInformation.DoubleClickTime + 50);
 
+        pulseStart = now;
+        timer.Interval = Art.FrameMs / 2;
+        icon.Icon = active ? onPulse[0] : offPulse[0];
+
         // A slow handoff to Happ must not block the next click or the indicator.
         ThreadPool.QueueUserWorkItem(delegate(object unused) {
             try { toggle(); }
@@ -102,12 +116,30 @@ internal sealed class Widget : ApplicationContext
         });
     }
 
+    private void Tick()
+    {
+        if (pulseStart >= 0) {
+            // Use elapsed time so a delayed shell update never stretches the effect.
+            long frame = (clock.ElapsedMilliseconds - pulseStart) / Art.FrameMs;
+            if (frame < Art.PulseFrames) {
+                Icon next = (active ? onPulse : offPulse)[frame];
+                if (icon.Icon != next) icon.Icon = next;
+                return;
+            }
+            pulseStart = -1;
+            timer.Interval = PollMs;
+        }
+        // Read the real state as the pulse ends, even if the command failed.
+        Refresh();
+    }
+
     private void Refresh()
     {
         Mode state;
         try { state = read(); }
         catch (Exception) { state = Mode.Unknown; }
-        Icon next = Indicator(state) == "on" ? on : off;
+        active = Indicator(state) == "on";
+        Icon next = active ? on : off;
         if (icon.Icon != next) icon.Icon = next;
 
         bool ru = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ru";
@@ -137,6 +169,8 @@ internal sealed class Widget : ApplicationContext
             timer.Dispose();
             icon.Visible = false;
             icon.Dispose();
+            foreach (var frame in onPulse) frame.Dispose();
+            foreach (var frame in offPulse) frame.Dispose();
             on.Dispose();
             off.Dispose();
         }
