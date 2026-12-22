@@ -9,7 +9,7 @@ mkdir "%OUT%" || exit /b 1
 pushd "%OUT%" || exit /b 1
 IconGen.exe || exit /b 1
 popd
-"%CSC%" %FLAGS% /target:winexe /win32manifest:Widget.manifest /out:..\HappTray.exe "/win32icon:%OUT%\HappTray.ico" Happ.cs Icons.cs Widget.cs QuietSwitch.cs || exit /b 1
+"%CSC%" %FLAGS% /target:winexe /win32manifest:Widget.manifest /out:..\HappTray.exe "/win32icon:%OUT%\HappTray.ico" Happ.cs Icons.cs Widget.cs QuietSwitch.cs Startup.cs || exit /b 1
 echo Build complete.
 popd
 endlocal

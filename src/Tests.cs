@@ -102,6 +102,88 @@ class Tests
     static int checks;
     static void OK(bool c, string name) { checks++; if (!c) throw new Exception(name); }
 
+    // All startup scenarios use in-memory values and deterministic answers.
+    sealed class StartupStore : IStartupStore
+    {
+        string command;
+        bool? choice;
+        public bool FailRead, FailCommand, FailChoice;
+        public int Writes;
+        public string Command {
+            get { if (FailRead) throw new UnauthorizedAccessException(); return command; }
+            set { Writes++; if (FailCommand) throw new UnauthorizedAccessException(); command=value; }
+        }
+        public bool? Choice {
+            get { if (FailRead) throw new UnauthorizedAccessException(); return choice; }
+            set { Writes++; if (FailChoice) throw new UnauthorizedAccessException(); choice=value; }
+        }
+    }
+
+    static void CheckStartup()
+    {
+        const string exe=@"C:\Test Folder\HappTray.exe";
+        const string own="\""+exe+"\" /tray";
+        const string other="\"C:\\Another Folder\\HappTray.exe\" /tray";
+        int prompts=0, warnings=0;
+        bool answer=true, previous=false;
+        Func<StartupStore,Startup> create = store => new Startup(store,exe,
+            enabled => { prompts++; previous=enabled; return answer; }, () => warnings++);
+
+        var fresh=new StartupStore();
+        create(fresh).FirstRun(false);
+        OK(prompts==0 && fresh.Writes==0 && warnings==0, "silent launch skips startup setup");
+        create(fresh).FirstRun(true);
+        OK(prompts==1 && !previous && fresh.Command==own && fresh.Choice==true,
+           "opt-in quotes the exact executable and uses /tray");
+        create(fresh).FirstRun(true);
+        OK(prompts==1, "no repeat after opt-in");
+
+        answer=false;
+        create(fresh).Change();
+        OK(prompts==2 && previous && fresh.Command==null && fresh.Choice==false,
+           "explicit change disables current startup entry");
+        var declined=new StartupStore();
+        create(declined).FirstRun(true);
+        create(declined).FirstRun(true);
+        OK(prompts==3 && !previous && declined.Choice==false && declined.Command==null,
+           "declining is remembered across launches");
+        answer=true;
+        create(declined).Change();
+        OK(prompts==4 && !previous && declined.Choice==true && declined.Command==own,
+           "explicit change still allows opting in later");
+
+        var existing=new StartupStore { Command=own };
+        create(existing).FirstRun(true);
+        var moved=new StartupStore { Choice=true };
+        create(moved).FirstRun(true);
+        var foreign=new StartupStore { Command=other };
+        create(foreign).FirstRun(true);
+        OK(prompts==4 && existing.Command==own && foreign.Command==other && warnings==0,
+           "prior choice or existing command suppresses first-run prompt");
+        OK(!create(foreign).Set(false) && foreign.Command==other, "never delete another copy's entry");
+
+        var direct=new StartupStore();
+        var setup=create(direct);
+        OK(setup.Set(true) && direct.Command==own && direct.Choice==true, "explicit startup enable");
+        OK(setup.Set(false) && direct.Command==null && direct.Choice==false, "explicit startup disable");
+        OK(prompts==4, "direct changes do not prompt");
+
+        var blocked=new StartupStore { FailRead=true };
+        create(blocked).FirstRun(true);
+        OK(prompts==4 && blocked.Writes==0, "unreadable startup state does not disrupt launch");
+        var denied=new StartupStore { FailCommand=true };
+        warnings=0;
+        create(denied).FirstRun(true);
+        OK(prompts==5 && warnings==1 && denied.Command==null && denied.Choice==null,
+           "registration failure warns once and does not remember opt-in");
+        var forgetful=new StartupStore { FailChoice=true };
+        warnings=0;
+        answer=false;
+        create(forgetful).FirstRun(true);
+        OK(prompts==6 && warnings==1 && forgetful.Choice==null && forgetful.Command==null,
+           "failure to save opt-out warns once");
+    }
+
     static void CheckCircle(int size, bool on)
     {
         string state = on ? "on" : "off";
@@ -328,6 +410,7 @@ class Tests
         OK(Happ.Resolve(false,false,false,true,true)==Mode.Unknown,"no process access");
         OK(Happ.Resolve(false,false,false,false,false)==Mode.Closed,"closed");
         OK(Happ.Resolve(false,false,false,false,true)==Mode.Idle,"idle");
+        CheckStartup();
         CheckTrayClick(false);
         CheckTrayClick(true);
         CheckToggleAgain();

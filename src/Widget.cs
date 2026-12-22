@@ -5,42 +5,25 @@ using System.Globalization;
 using System.Reflection;
 using System.Threading;
 using System.Windows.Forms;
-using Microsoft.Win32;
 using Timer = System.Windows.Forms.Timer;
 
 [assembly: AssemblyProduct("Happ Tray Toggle")]
-[assembly: AssemblyVersion("1.4.0.0")]
+[assembly: AssemblyVersion("1.5.0.0")]
 [assembly: AssemblyTitle("Happ Tray Toggle")]
 [assembly: AssemblyDescription("Unofficial one-click tray switch for Happ on Windows")]
 
 internal static class Program
 {
     private const string Instance = @"Local\HappTrayWidget.B632F790.1.instance";
-    private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
-    private const string RunName = "HappTrayWidget";
-
-    private static bool SetStartup(bool enable)
-    {
-        string command = "\"" + Application.ExecutablePath + "\" /tray";
-        using (var key = Registry.CurrentUser.CreateSubKey(RunKey)) {
-            if (enable) key.SetValue(RunName, command, RegistryValueKind.String);
-            bool registered = String.Equals(key.GetValue(RunName) as string, command,
-                                            StringComparison.OrdinalIgnoreCase);
-            if (enable) return registered;
-            // Do not remove another copy's startup entry.
-            if (registered) key.DeleteValue(RunName, false);
-            return key.GetValue(RunName) == null;
-        }
-    }
-
     [STAThread]
     static int Main(string[] args)
     {
         if (args.Length > 1) return 2;
+        var startup = Startup.ForCurrentUser();
         string option = args.Length == 0 ? "/tray" : args[0].ToLowerInvariant();
         if (option == "/install" || option == "/uninstall") {
             try {
-                if (!SetStartup(option == "/install")) return 1;
+                if (!startup.Set(option == "/install")) return 1;
             } catch (Exception) { return 1; }
             if (option == "/uninstall") return 0;
         } else if (option != "/tray") {
@@ -53,9 +36,10 @@ internal static class Program
             try {
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
+                startup.FirstRun(args.Length == 0);
                 using (var tray = new Widget(
                     delegate { return Happ.Read(Happ.Find()); },
-                    delegate { QuietSwitch.Send(Happ.Find()); })) {
+                    delegate { QuietSwitch.Send(Happ.Find()); }, startup.Change)) {
                     tray.Begin();
                     Application.Run(tray);
                 }
@@ -73,12 +57,14 @@ internal sealed class Widget : ApplicationContext
     private readonly Stopwatch clock = Stopwatch.StartNew();
     private readonly Func<Mode> read;
     private readonly Action toggle;
+    private readonly Action configureStartup;
     private long nextClick;
 
-    internal Widget(Func<Mode> read, Action toggle)
+    internal Widget(Func<Mode> read, Action toggle, Action configureStartup = null)
     {
         this.read = read;
         this.toggle = toggle;
+        this.configureStartup = configureStartup;
         int size = Math.Min(256, Math.Max(16, SystemInformation.SmallIconSize.Width));
         on = Art.Make(size, "on");
         off = Art.Make(size, "off");
@@ -99,8 +85,9 @@ internal sealed class Widget : ApplicationContext
 
     internal void TrayMouseClick(object sender, MouseEventArgs e)
     {
-        if (e.Button == MouseButtons.Right && Control.ModifierKeys == Keys.Control) {
-            ExitThread();
+        if (e.Button == MouseButtons.Right) {
+            if (Control.ModifierKeys == Keys.Control) ExitThread();
+            else if (Control.ModifierKeys == Keys.Shift && configureStartup != null) configureStartup();
             return;
         }
         // .NET Framework NotifyIcon reports zero clicks even for a normal left click.

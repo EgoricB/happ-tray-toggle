@@ -7,7 +7,7 @@ set "FLAGS=/nologo /platform:x64 /codepage:65001 /reference:System.Drawing.dll /
 mkdir "%OUT%" || goto failed
 mkdir "%OUT%\test client" || goto failed
 "%CSC%" %FLAGS% /target:winexe /define:STUB "/out:%OUT%\test client\Happ.exe" Tests.cs || goto failed
-"%CSC%" %FLAGS% /target:exe /main:Tests /define:TESTS "/out:%OUT%\Tests.exe" "/resource:%OUT%\test client\Happ.exe,fixture" Tests.cs Happ.cs Icons.cs Widget.cs QuietSwitch.cs || goto failed
+"%CSC%" %FLAGS% /target:exe /main:Tests /define:TESTS "/out:%OUT%\Tests.exe" "/resource:%OUT%\test client\Happ.exe,fixture" Tests.cs Happ.cs Icons.cs Widget.cs QuietSwitch.cs Startup.cs || goto failed
 "%OUT%\Tests.exe" || goto failed
 popd
 exit /b 0

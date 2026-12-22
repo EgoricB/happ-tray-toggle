@@ -13,25 +13,22 @@ Click the green icon next to the Windows clock to connect or disconnect Happ. Yo
 You need 64-bit Windows 10 or 11, .NET Framework 4.8 and a configured copy of Happ. Developed with Happ **3.3.6 (591)** for Windows. This is an independent utility, unaffiliated with Happ.
 
 1. Open Happ, select a server and leave the client running in the background.
-2. Save [HappTray.exe](https://github.com/EgoricB/happ-tray-toggle/releases/latest/download/HappTray.exe) in a permanent folder and run it. The executable is unsigned. You can also build it from source.
-3. Click the green icon once. If Windows hides it, open the tray overflow and drag the icon next to the clock.
+2. Save [HappTray.exe](https://github.com/EgoricB/happ-tray-toggle/releases/latest/download/HappTray.exe) in a permanent folder and double-click it.
+3. On first launch, answer **“Start the tray switch with Windows?”** The switch remembers either answer.
+
+The switch appears in the tray. If Windows hides it, open the tray overflow and drag the icon next to the clock.
 
 | Icon or action | Meaning |
 | --- | --- |
 | Solid green dot | The local Happ connection appears active. |
 | Green ring | Disconnected or unconfirmed. Hover for details. |
 | Left click | Toggle the current connection once. Rapid repeat clicks are ignored. |
+| Shift + right click | Turn startup with Windows on or off. |
 | Ctrl + right click | Exit the switch and leave Happ running. |
 
-## Start with Windows
+Starting the switch at sign-in leaves your VPN connection unchanged. To start Happ in the background too, enable **Autostart** and **Start minimized** in Happ's advanced settings.
 
-In Happ's advanced settings, enable **Autostart** and **Start minimized**. To start the tray switch at sign-in too, run the following command in PowerShell from the folder containing the executable.
-
-```powershell
-.\HappTray.exe /install
-```
-
-This registers the current executable in the current user's `Run` key under `HappTrayWidget`. Starting the switch sends no VPN command. To remove its startup entry, run `.\HappTray.exe /uninstall` from the same folder. Exit with Ctrl + right click before moving or deleting the file.
+**Updating.** Exit the switch with Ctrl + right click, replace the file in the same folder and run it. If startup is already enabled, the switch skips the prompt. Turn off startup before moving or deleting the file.
 
 ## How it works
 
@@ -41,13 +38,8 @@ The indicator checks for Happ's Xray process together with an active Happ tunnel
 
 ## Build and test
 
-From the repository root on Windows, run these commands in PowerShell. The scripts use the .NET Framework x64 C# compiler and require no NuGet packages.
+The download is unsigned. To build it yourself, open `Build.cmd` in the `src` folder. This produces `HappTray.exe` in the repository root using the .NET Framework x64 C# compiler. No NuGet packages are needed.
 
-```powershell
-.\src\Build.cmd
-.\src\Test.cmd
-```
-
-The build produces `HappTray.exe` in the repository root. Tests use an isolated mock client to exercise mouse events, indicator changes, repeat clicks and window restoration without toggling a real VPN.
+Open `Test.cmd` in the same folder to test startup preferences, mouse clicks, icon changes and window restoration with an isolated mock client. Tests leave your VPN connection unchanged.
 
 [MIT license](LICENSE)
