@@ -1,0 +1,22 @@
+# Build and test output
+*.exe
+*.dll
+*.pdb
+*.ico
+*.zip
+*.log
+*.check
+*.tmp
+bin/
+obj/
+test client/
+
+# Local tools and settings
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+.env*
+Thumbs.db
+Desktop.ini
