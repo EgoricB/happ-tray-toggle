@@ -1,6 +1,8 @@
 # Happ Tray Toggle
 
-[English](README.md) · [Скачать HappTray.exe](https://github.com/EgoricB/happ-tray-toggle/releases/latest/download/HappTray.exe) · [Релизы](https://github.com/EgoricB/happ-tray-toggle/releases)
+[English](README.md) · [Скачать HappTray.exe](https://github.com/EgoricB/happ-tray-toggle/releases/latest/download/HappTray.exe) · [Релизы](https://github.com/EgoricB/happ-tray-toggle/releases) · [Linux (бета)](linux/README.ru.md)
+
+## Windows
 
 Один клик по зелёному значку возле часов включает или выключает VPN в Happ. Выбранный сервер сохраняется. У кнопки нет собственной панели и меню.
 

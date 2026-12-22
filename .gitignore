@@ -20,3 +20,8 @@ test client/
 .env*
 Thumbs.db
 Desktop.ini
+
+# Linux
+__pycache__/
+*.py[cod]
+/linux/dist/

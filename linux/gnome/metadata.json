@@ -1,0 +1,8 @@
+{
+  "uuid": "happ-tray@egoricb.github.io",
+  "name": "Happ Tray Toggle",
+  "description": "Toggle the VPN with one click in the top bar. Requires the Happ Tray Toggle Linux helper and Happ running in the background.",
+  "shell-version": ["45", "46", "47", "48", "49", "50"],
+  "url": "https://github.com/EgoricB/happ-tray-toggle",
+  "version": 1
+}

@@ -1,6 +1,8 @@
 # Happ Tray Toggle
 
-[Русский](README.ru.md) · [Download HappTray.exe](https://github.com/EgoricB/happ-tray-toggle/releases/latest/download/HappTray.exe) · [Release notes](https://github.com/EgoricB/happ-tray-toggle/releases)
+[Русский](README.ru.md) · [Download HappTray.exe](https://github.com/EgoricB/happ-tray-toggle/releases/latest/download/HappTray.exe) · [Release notes](https://github.com/EgoricB/happ-tray-toggle/releases) · [Linux (beta)](linux/README.md)
+
+## Windows
 
 Click the green icon next to the Windows clock to connect or disconnect Happ. Your selected server stays the same. The switch has no panel or menu.
 
