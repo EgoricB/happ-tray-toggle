@@ -1,0 +1,159 @@
+name: Publish macOS and Linux beta 1
+on:
+  push:
+    branches: ['release/macos-linux-1.6.0-beta.1']
+    paths: ['.github/workflows/desktop-beta.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-1-6-0-beta-1
+  cancel-in-progress: false
+
+env:
+  SOURCE: c1fd2638e208eb0e84d819884bbde0a069cc096c
+  TAG: v1.6.0-beta.1
+  GH_REPO: EgoricB/happ-tray-toggle
+  DEB: HappTray-Linux-1.6.0-beta1.deb
+  INSTALLER: HappTray-macOS-Installer-1.6.0-beta1.zip
+  APP: HappTray-macOS-1.6.0-beta1.zip
+
+jobs:
+  packages:
+    if: github.repository == 'EgoricB/happ-tray-toggle'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.SOURCE }}
+          persist-credentials: false
+      - name: Test and build the Debian package
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends dbus-daemon python3-gi gir1.2-glib-2.0
+          (cd linux && /usr/bin/python3 -m unittest discover -s tests -v)
+          /usr/bin/python3 linux/install.py --build-deb
+          mkdir stage
+          cp linux/dist/happ-tray_1.6.0~beta1_all.deb "stage/$DEB"
+          test "$(dpkg-deb -f "stage/$DEB" Version)" = '1.6.0~beta1'
+          dpkg-deb -x "stage/$DEB" "$RUNNER_TEMP/verify"
+          "$RUNNER_TEMP/verify/usr/bin/happ-tray" --version
+          for path in linux/happtray/*.py; do
+            cmp "$path" "$RUNNER_TEMP/verify/usr/lib/happ-tray/happtray/${path##*/}"
+          done
+      - name: Test profile logic and package the macOS source installer
+        run: |
+          set -euo pipefail
+          cc -std=gnu11 -Wall -Wextra -Werror macos/Profiles.c macos/tests/ProfileTests.c -o "$RUNNER_TEMP/test-profiles"
+          "$RUNNER_TEMP/test-profiles"
+          sh -n macos/build.sh
+          sh -n macos/Install.command
+          dir="Happ Tray Toggle"
+          mkdir -p "$dir/Sources"
+          cp LICENSE "$dir/"
+          cp macos/{*.m,*.h,Profiles.c,Info.plist} "$dir/Sources/"
+          python3 macos/make_icon.py "$dir/Sources/HappTray.icns"
+          sed 's@python3 make_icon.py @cp HappTray.icns @' macos/build.sh > "$dir/Sources/build.sh"
+          sed -e '/^if ! python3 --version/,/^fi$/d' -e 's@/bin/sh ./build.sh --install@/bin/sh ./Sources/build.sh --install@' macos/Install.command > "$dir/Install.command"
+          chmod +x "$dir/Sources/build.sh" "$dir/Install.command"
+          sh -n "$dir/Install.command"
+          sh -n "$dir/Sources/build.sh"
+          grep -q 'cp HappTray.icns' "$dir/Sources/build.sh"
+          grep -q 'Sources/build.sh --install' "$dir/Install.command"
+          zip -qr "stage/$INSTALLER" "$dir"
+          unzip -tq "stage/$INSTALLER"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: verified-installers
+          path: stage/
+          if-no-files-found: error
+          retention-days: 7
+
+  universal:
+    if: github.repository == 'EgoricB/happ-tray-toggle'
+    runs-on: macos-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.SOURCE }}
+          persist-credentials: false
+      - name: Check both architectures and the ad hoc signature
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          clang -std=gnu11 -Wall -Wextra -Werror macos/Profiles.c macos/tests/ProfileTests.c -o "$RUNNER_TEMP/test-profiles"
+          "$RUNNER_TEMP/test-profiles"
+          sh macos/build.sh
+          ditto -x -k "macos/dist/$APP" "$RUNNER_TEMP/unpacked"
+          bundle="$RUNNER_TEMP/unpacked/Happ Tray Toggle.app"
+          codesign --verify --strict --all-architectures "$bundle"
+          lipo "$bundle/Contents/MacOS/HappTray" -verify_arch x86_64 arm64
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: verified-universal
+          path: macos/dist/HappTray-macOS-1.6.0-beta1.zip
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: verified-installers
+      - name: Publish installers as a pre-release and preserve the Windows latest URL
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sha256sum "$DEB" "$INSTALLER" > SHA256SUMS.txt
+          cat > notes.md <<'NOTES'
+          **macOS 13+ · Intel and Apple silicon** — Use the universal app ZIP when available, or extract **HappTray-macOS-Installer** and run `Install.command` to build locally with Apple Command Line Tools. Connect once in Happ to create a controllable system VPN profile. Ad hoc signature, no Developer ID or notarization. [Mac guide](https://github.com/EgoricB/happ-tray-toggle/blob/v1.6.0-beta.1/macos/README.md)
+
+          **Debian / Ubuntu** — Run `sudo apt install ./HappTray-Linux-1.6.0-beta1.deb` and launch Happ Tray Toggle. Requires a running Happ client with an accessible D-Bus tray menu. [Linux guide](https://github.com/EgoricB/happ-tray-toggle/blob/v1.6.0-beta.1/linux/README.md)
+
+          These beta builds use local system controls. Tests use synthetic VPN data and a mock client. Compatibility with real Happ installations still needs verification.
+
+          ---
+
+          **macOS 13+** — Для установки из исходников распакуйте архив **HappTray-macOS-Installer** и откройте `Install.command`. Понадобятся инструменты Apple Command Line Tools. В Happ один раз подключитесь к VPN и разрешите создание системного профиля. Подпись локальная, без нотариализации Apple. [Инструкция для Mac](https://github.com/EgoricB/happ-tray-toggle/blob/v1.6.0-beta.1/macos/README.ru.md)
+
+          **Linux** — В Debian или Ubuntu установите пакет `.deb` и запустите «Переключатель Happ». Оставьте Happ в фоне со значком в трее. [Инструкция для Linux](https://github.com/EgoricB/happ-tray-toggle/blob/v1.6.0-beta.1/linux/README.ru.md)
+
+          Бета-версии проверены на тестовых данных и имитации клиента. Совместимость с реальным Happ ещё предстоит проверить.
+
+          [Windows 1.6.0](https://github.com/EgoricB/happ-tray-toggle/releases/tag/v1.6.0)
+          NOTES
+          gh release create "$TAG" --target "$SOURCE" --prerelease --latest=false \
+            --title "Happ Tray Toggle 1.6.0 Beta 1 · macOS & Linux" \
+            --notes-file notes.md "$DEB" "$INSTALLER" SHA256SUMS.txt
+
+  attach:
+    needs: [publish, universal]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: verified-universal
+      - name: Attach the signed universal bundle to this exact beta
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GH_REPO/git/ref/tags/$TAG" --jq .object.sha)" = "$SOURCE"
+          test "$(gh release view "$TAG" --json isPrerelease --jq .isPrerelease)" = true
+          unzip -tq "$APP"
+          sha256sum "$APP" > "$APP.sha256"
+          gh release upload "$TAG" "$APP" "$APP.sha256"
