@@ -1,6 +1,14 @@
 # Happ Tray Toggle
 
-[Русский](README.ru.md) · [Download HappTray.exe](https://github.com/EgoricB/happ-tray-toggle/releases/latest/download/HappTray.exe) · [Release notes](https://github.com/EgoricB/happ-tray-toggle/releases) · [Linux (beta)](linux/README.md) · [macOS (beta)](macos/README.md)
+[Русский](README.ru.md) · [All releases](https://github.com/EgoricB/happ-tray-toggle/releases)
+
+| Platform | Download | Setup |
+| --- | --- | --- |
+| Windows 10/11 x64 | [EXE · 1.6.0](https://github.com/EgoricB/happ-tray-toggle/releases/download/v1.6.0/HappTray.exe) | [Windows](#windows) |
+| macOS 13+ | [DMG · beta](https://github.com/EgoricB/happ-tray-toggle/releases/download/v1.6.0-beta.1/HappTray-macOS-Universal-1.6.0-beta1.dmg) | [macOS](macos/README.md) |
+| Debian and Ubuntu | [DEB · beta](https://github.com/EgoricB/happ-tray-toggle/releases/download/v1.6.0-beta.1/HappTray-Linux-1.6.0-beta1.deb) | [Linux](linux/README.md) |
+
+The macOS and Linux tests use synthetic profiles and a mock client. Compatibility with real Happ installations on these platforms still needs verification.
 
 ## Windows
 

@@ -1,0 +1,56 @@
+name: Windows and Linux checks
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'linux/**'
+      - '.github/workflows/desktop.yml'
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'linux/**'
+      - '.github/workflows/desktop.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Test with an isolated mock client
+        shell: cmd
+        run: call src\Test.cmd
+      - name: Build the x64 tray application
+        shell: cmd
+        run: call src\Build.cmd
+
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install system test dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends dbus-daemon python3-gi gir1.2-glib-2.0
+      - name: Run unit tests and an isolated D-Bus session
+        working-directory: linux
+        run: /usr/bin/python3 -m unittest discover -s tests -v
+      - name: Build and verify the Debian package
+        run: |
+          /usr/bin/python3 linux/install.py --build-deb
+          set -- linux/dist/happ-tray_*.deb
+          test "$#" -eq 1
+          test "$(dpkg-deb -f "$1" Package)" = "happ-tray"
+          dpkg-deb -x "$1" "$RUNNER_TEMP/verify"
+          "$RUNNER_TEMP/verify/usr/bin/happ-tray" --version

@@ -8,9 +8,16 @@ Requires **macOS 13 or later**, Intel or Apple silicon, and a Happ installation 
 
 ## Install on your Mac
 
-1. Select a server in [Happ](https://apps.apple.com/app/id6504287215), connect once and allow the VPN configuration. Check that the profile appears in System Settings.
-2. Extract the source archive and open **macos/Install.command** from Finder. If needed, the installer offers to start Apple's Command Line Tools installer. Once the tools are installed, run the command again. The icon generator needs Python 3.
-3. Open **Happ Tray Toggle** in your home Applications folder (`~/Applications`). Launching the switch leaves your VPN unchanged.
+1. Connect once in [Happ](https://apps.apple.com/app/id6504287215) and check that its VPN profile appears in System Settings.
+2. Download the [universal DMG for Intel and Apple silicon](https://github.com/EgoricB/happ-tray-toggle/releases/download/v1.6.0-beta.1/HappTray-macOS-Universal-1.6.0-beta1.dmg), open the disk image and drag **Happ Tray Toggle** to Applications.
+3. Launch the switch. If you have multiple profiles, right-click the menu bar icon to select one. Launching the switch leaves your connection unchanged.
+
+This beta uses an ad hoc signature and has no Apple Developer ID signature or notarization. If macOS blocks the downloaded app, you can build it locally.
+
+### Build from source
+
+1. Extract the [source archive](https://github.com/EgoricB/happ-tray-toggle/archive/refs/heads/main.zip) and open **macos/Install.command** from Finder. If needed, the installer offers to start Apple's Command Line Tools installer. Once the tools are installed, run the command again. The icon generator needs Python 3.
+2. Open **Happ Tray Toggle** in your home Applications folder (`~/Applications`). Launching the switch leaves your VPN unchanged.
 
 You can also run `sh macos/Install.command` in the repository root. The installer builds locally and uses an ad hoc signature. The build has no Apple Developer ID signature or notarization. No VPN subscriptions or servers are included.
 

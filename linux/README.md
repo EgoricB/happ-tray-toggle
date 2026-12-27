@@ -14,14 +14,14 @@ Configure [Happ for Linux](https://github.com/Happ-proxy/happ-desktop/releases/l
 
 ### Debian or Ubuntu package
 
-From the directory containing the unsigned package, run
+Download the [DEB from the beta release](https://github.com/EgoricB/happ-tray-toggle/releases/download/v1.6.0-beta.1/HappTray-Linux-1.6.0-beta1.deb). From the directory containing the unsigned package, run
 
 ```sh
-sudo apt install ./happ-tray_1.6.0~beta1_all.deb
+sudo apt install ./HappTray-Linux-1.6.0-beta1.deb
 happ-tray
 ```
 
-You can launch **Happ Tray Toggle** from your application menu. To build the package yourself, run `/usr/bin/python3 linux/install.py --build-deb` in the repository root. This requires `dpkg-deb` and places the package in `linux/dist/`.
+You can launch **Happ Tray Toggle** from your application menu. To build the package yourself, run `/usr/bin/python3 linux/install.py --build-deb` in the repository root. This requires `dpkg-deb` and places the package in `linux/dist/happ-tray_1.6.0~beta1_all.deb`. Use that filename in the install command for a local build.
 
 ### Per-user installation
 
